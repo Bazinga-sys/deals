@@ -243,7 +243,9 @@ html::-webkit-scrollbar { width: 0; height: 0; display: none; } /* Chrome / Safa
   font-size: 13px;
   line-height: 1.5;
 }
-.driver-popover.gp-tour .driver-popover-footer { margin-top: 10px; }
+.driver-popover.gp-tour .driver-popover-footer { margin-top: 10px; justify-content: center; }
+.driver-popover.gp-tour .driver-popover-navigation-btns { flex-grow: 0; justify-content: center; }
+.driver-popover.gp-tour .driver-popover-navigation-btns button + button { margin-inline-start: 0; }
 .driver-popover.gp-tour .driver-popover-navigation-btns button {
   padding: 5px 12px;
   color: var(--white);
