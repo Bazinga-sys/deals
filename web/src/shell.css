@@ -221,39 +221,45 @@ html::-webkit-scrollbar { width: 0; height: 0; display: none; } /* Chrome / Safa
    `:first-of-type` 数的是「父元素里第一个 <a>」，品牌名换成 <a> 之后第一个 <a>
    就成了 GoodPrices 自己，于是整组被推到右边、左边空着（2026-10-01 用户报的）。
    现在让品牌名吃掉右侧空白，语义也更直白：它左边、其余右边。 */
-.masthead__brand { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-right: auto; }
-.masthead__home { margin-right: 0; }
-/* 新人提示：紧跟 logo 的一颗小标签，点 logo 或 × 后消失（只出现一次）。 */
-.masthead__hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 4px 3px 8px;
-  font-size: 11px;
-  line-height: 1.2;
+.masthead__home { margin-right: auto; }
+
+/* 新人引导（driver.js）：压暗全页、只照亮 logo，提示框沿用站点的方角墨色风格。 */
+.driver-popover.gp-tour {
+  min-width: 0;
+  max-width: 260px;
+  padding: 14px 16px 12px;
   color: var(--ink, #000f17);
   background: var(--white);
   border: 1px solid var(--ink, #000f17);
-  white-space: nowrap;
-}
-.masthead__hint-text { white-space: nowrap; }
-.masthead__hint-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-4);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 rgba(0, 15, 23, .18);
   font-family: inherit;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
 }
-.masthead__hint-close:hover { color: var(--ink, #000f17); }
-.masthead__hint-close:focus-visible { outline: 2px solid var(--ink, #000f17); outline-offset: 0; }
+.driver-popover.gp-tour .driver-popover-title { display: none; }
+.driver-popover.gp-tour .driver-popover-description {
+  margin: 0;
+  padding-right: 16px;
+  color: var(--ink, #000f17);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.driver-popover.gp-tour .driver-popover-footer { margin-top: 10px; }
+.driver-popover.gp-tour .driver-popover-navigation-btns button {
+  padding: 5px 12px;
+  color: var(--white);
+  background: var(--ink, #000f17);
+  border: 1px solid var(--ink, #000f17);
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.driver-popover.gp-tour .driver-popover-navigation-btns button:hover,
+.driver-popover.gp-tour .driver-popover-navigation-btns button:focus-visible {
+  color: var(--white);
+  background: var(--red);
+  border-color: var(--red);
+}
 
   /* 手机上：入口**紧跟站点名**排，不推到行尾。
      推到行尾（margin-left: auto）在窄屏上很脆：中文标签 + 入口一旦超出可用宽度，
