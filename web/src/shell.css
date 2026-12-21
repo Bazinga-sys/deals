@@ -230,7 +230,7 @@ html::-webkit-scrollbar { width: 0; height: 0; display: none; } /* Chrome / Safa
   padding: 14px 16px 12px;
   color: var(--ink, #000f17);
   background: var(--white);
-  border: 1px solid var(--ink, #000f17);
+  border: 0;
   border-radius: 0;
   box-shadow: 4px 4px 0 rgba(0, 15, 23, .18);
   font-family: inherit;
@@ -261,6 +261,64 @@ html::-webkit-scrollbar { width: 0; height: 0; display: none; } /* Chrome / Safa
   color: var(--white);
   background: var(--red);
   border-color: var(--red);
+}
+
+/* 亮区展开前的点击提示：地图针落下 + 扩散环（Masthead.vue 动态插到 body 上） */
+.gp-tour-tap {
+  position: fixed;
+  z-index: 1000000001;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.gp-tour-tap__pin {
+  position: absolute;
+  left: -14px;
+  top: -25px;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 2px 3px rgba(0, 15, 23, .3));
+  animation: gp-tour-tap-pin 2000ms cubic-bezier(.22, .61, .36, 1) both;
+}
+.gp-tour-tap__pin path {
+  fill: var(--red, #e20c18);
+  stroke: var(--white, #fff);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.gp-tour-tap__pin circle {
+  fill: var(--white, #fff);
+}
+.gp-tour-tap__ring {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--red, #e20c18);
+  border-radius: 50%;
+  animation: gp-tour-tap-ring 2000ms ease-out both;
+}
+@keyframes gp-tour-tap-pin {
+  0% { opacity: 0; transform: translateY(-18px) scale(.85); }
+  10% { opacity: 1; transform: translateY(-10px) scale(.95); }
+  16% { opacity: 1; transform: translateY(-5px) scale(1); }
+  20% { opacity: 1; transform: translateY(3px) scale(.86, .92); }
+  24% { opacity: 1; transform: translateY(4px) scale(.86, .92); }
+  31% { opacity: 1; transform: translateY(0) scale(1); }
+  80% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(0) scale(1); }
+}
+@keyframes gp-tour-tap-ring {
+  0%, 22% { opacity: 0; transform: scale(.3); }
+  25% { opacity: .9; transform: scale(.65); }
+  58% { opacity: 0; transform: scale(1.8); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-tour-tap { display: none; }
 }
 
   /* 手机上：入口**紧跟站点名**排，不推到行尾。

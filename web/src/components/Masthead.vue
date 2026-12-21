@@ -86,17 +86,118 @@ function measure() {
 /**
  * 新人引导：分类菜单藏在 GoodPrices logo 后面，第一次来的人不知道要点它。
  * 用 driver.js 把页面其余部分压暗，只照亮左上角的 logo。
- * 只出现一次（localStorage 记住）；点 logo、点「知道了」、点 × 或点遮罩都算看过了。
+ * 两步：
+ *   1. 「点 logo 可分类」→ 点「我知豆啦」后展开分类菜单；
+ *   2. 停 1.5 秒后再提示「再点一次 logo 可折叠分类」→ 点 logo 或「我知豆啦」收起菜单。
+ * 只出现一次（localStorage 记住）；点 logo、点按钮或点遮罩都算看过了。
  */
 const HINT_KEY = `${META.storagePrefix}.catsHintSeen`;
 let catTour = null;
+let step2Timer = 0;
+let spotlightAnim = 0;
+let tapHint = null;
 
 function markCatHintSeen() {
   try { localStorage.setItem(HINT_KEY, '1'); } catch { /* 存不下就算了 */ }
 }
 
-function startCatTour() {
-  catTour = driver({
+function clearTapHint() {
+  tapHint?.remove();
+  tapHint = null;
+}
+
+/** 亮区展开前的点击提示：一枚地图针落在 logo 上点一下，配一圈红色扩散环。 */
+function showTapHint(x, y) {
+  clearTapHint();
+  const el = document.createElement('div');
+  el.className = 'gp-tour-tap';
+  el.setAttribute('aria-hidden', 'true');
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  const ring = document.createElement('span');
+  ring.className = 'gp-tour-tap__ring';
+  const ns = 'http://www.w3.org/2000/svg';
+  const pin = document.createElementNS(ns, 'svg');
+  pin.setAttribute('class', 'gp-tour-tap__pin');
+  pin.setAttribute('viewBox', '0 0 24 24');
+  pin.setAttribute('aria-hidden', 'true');
+  const body = document.createElementNS(ns, 'path');
+  body.setAttribute('d', 'M12 2.5C7.86 2.5 4.5 5.86 4.5 10c0 5.2 7.5 11.5 7.5 11.5S19.5 15.2 19.5 10c0-4.14-3.36-7.5-7.5-7.5Z');
+  const dot = document.createElementNS(ns, 'circle');
+  dot.setAttribute('cx', '12');
+  dot.setAttribute('cy', '10');
+  dot.setAttribute('r', '2.7');
+  pin.append(body, dot);
+  pin.addEventListener('animationend', () => {
+    if (tapHint === el) clearTapHint();
+  });
+  el.append(ring, pin);
+  document.body.appendChild(el);
+  tapHint = el;
+}
+
+/**
+ * 第一次点「我知豆啦」后，先把压暗层的镂空（亮区）从 logo 四周平滑扩到全屏，
+ * 让页面整体亮起来，动画结束后再展开分类菜单 —— 比压暗层瞬间消失更顺。
+ */
+function expandSpotlightThen(done) {
+  const overlay = document.querySelector('.driver-overlay');
+  const path = overlay?.querySelector('path');
+  const logo = navRef.value?.querySelector('.masthead__home');
+  const reduce = typeof matchMedia === 'function'
+    && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!overlay || !path || !logo || reduce) { done(); return; }
+
+  const popover = document.querySelector('.driver-popover.gp-tour');
+  if (popover) {
+    popover.style.transition = 'opacity 180ms ease, transform 180ms ease';
+    popover.style.opacity = '0';
+    popover.style.transform = 'translateY(-4px)';
+    popover.style.pointerEvents = 'none';
+  }
+
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const rect = logo.getBoundingClientRect();
+  const pad = 6;
+  const from = {
+    x: rect.left - pad,
+    y: rect.top - pad,
+    w: rect.width + pad * 2,
+    h: rect.height + pad * 2,
+  };
+  // 终点略大于视口，保证压暗层完全退场，不留一圈细线
+  const to = { x: -20, y: -20, w: W + 40, h: H + 40 };
+  const duration = 420;
+  const lift = 420;
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  const id = ++spotlightAnim;
+  path.style.pointerEvents = 'none';
+
+  // 先落在 logo 上点一下，再开始展开亮区
+  showTapHint(rect.left + rect.width * 0.55, rect.top + rect.height * 0.55);
+
+  const frameLoop = () => {
+    const start = performance.now();
+    const frame = (now) => {
+      if (id !== spotlightAnim) return;
+      const t = Math.min(1, (now - start) / duration);
+      const k = ease(t);
+      const x = from.x + (to.x - from.x) * k;
+      const y = from.y + (to.y - from.y) * k;
+      const w = from.w + (to.w - from.w) * k;
+      const h = from.h + (to.h - from.h) * k;
+      path.setAttribute('d', `M${W},0L0,0L0,${H}L${W},${H}L${W},0Z M${x},${y}h${w}v${h}h${-w}z`);
+      if (t < 1) requestAnimationFrame(frame);
+      else done();
+    };
+    requestAnimationFrame(frame);
+  };
+  window.setTimeout(frameLoop, lift);
+}
+
+function makeTour(description, { onDone, onDestroyed }) {
+  return driver({
     animate: true,
     allowClose: true,
     overlayColor: '#000f17',
@@ -106,26 +207,94 @@ function startCatTour() {
     stageRadius: 0,
     popoverClass: 'gp-tour',
     showButtons: ['next'],
-    doneBtnText: '知道了',
+    doneBtnText: '我知豆啦',
     steps: [
       {
         element: '.masthead__home',
         popover: {
-          description: '点 logo 可分类',
+          description,
           side: 'bottom',
           align: 'start',
         },
       },
     ],
+    onDoneClick: onDone,
+    onDestroyed,
+  });
+}
+
+function startCatTour() {
+  let proceedingToStep2 = false;
+  catTour = makeTour('点 logo 可分类', {
+    onDone: () => {
+      expandSpotlightThen(() => {
+        if (!catTour) return;
+        proceedingToStep2 = true;
+        catTour.destroy();
+        if (!props.catsOpen) emit('categories');
+        clearTimeout(step2Timer);
+        step2Timer = window.setTimeout(() => {
+          step2Timer = 0;
+          if (!props.catsOpen) { markCatHintSeen(); return; }
+          startCollapseTour();
+        }, 1500);
+      });
+    },
     onDestroyed: () => {
-      markCatHintSeen();
       catTour = null;
+      if (!proceedingToStep2) markCatHintSeen();
+    },
+  });
+  catTour.drive();
+}
+
+/** 第二次点「我知豆啦」时，也在 logo 上演示一次地图针点击，再收起分类。 */
+function clickLogoHintThen(done) {
+  const logo = navRef.value?.querySelector('.masthead__home');
+  const reduce = typeof matchMedia === 'function'
+    && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!logo || reduce) { done(); return; }
+
+  const popover = document.querySelector('.driver-popover.gp-tour');
+  if (popover) {
+    popover.style.transition = 'opacity 180ms ease, transform 180ms ease';
+    popover.style.opacity = '0';
+    popover.style.transform = 'translateY(-4px)';
+    popover.style.pointerEvents = 'none';
+  }
+
+  const rect = logo.getBoundingClientRect();
+  showTapHint(rect.left + rect.width * 0.55, rect.top + rect.height * 0.55);
+  const id = ++spotlightAnim;
+  // 等鼠标按下、回弹完成（约 0.6 秒）后再收起分类
+  window.setTimeout(() => {
+    if (id !== spotlightAnim) return;
+    done();
+  }, 600);
+}
+
+function startCollapseTour() {
+  catTour = makeTour('再点一次 logo 可折叠分类', {
+    onDone: () => {
+      clickLogoHintThen(() => {
+        if (!catTour) return;
+        catTour.destroy();
+        if (props.catsOpen) emit('categories');
+      });
+    },
+    onDestroyed: () => {
+      catTour = null;
+      markCatHintSeen();
     },
   });
   catTour.drive();
 }
 
 function clickHome() {
+  spotlightAnim++;
+  clearTapHint();
+  clearTimeout(step2Timer);
+  step2Timer = 0;
   if (catTour) catTour.destroy();
   else markCatHintSeen();
   emit('categories');
@@ -142,6 +311,9 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  spotlightAnim++;
+  clearTapHint();
+  clearTimeout(step2Timer);
   if (catTour) catTour.destroy();
   ro?.disconnect();
   window.removeEventListener('resize', measure);
