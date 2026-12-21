@@ -129,7 +129,7 @@ const links = META.links?.length ? META.links : META.crossLink ? [META.crossLink
           type="button"
           @click="props.onMine()"
         >
-          My
+          我的
         </button>
 
         <!-- 行尾那组入口：另一家的报告（靠 margin-left: auto 顶到行尾） -->
