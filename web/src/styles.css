@@ -592,6 +592,20 @@ body {
      归零之后图片顶边和工具条下沿那条线平齐；下面 44px 保持不动（那是页面底部留白）。 */
   padding: 0 0 44px;
 }
+
+/* ---------------- 榜单顶部独立分区：限时特优 / 更多特价 ----------------
+   两个分区各有一个标题和一张同样的卡片网格。第一栏贴着工具条下沿（标题给一点
+   呼吸），分区之间用 24px 内衬隔开；最后一栏保留页面底部原本的 44px 留白。 */
+.shelf__title {
+  margin: 18px 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.shelf:first-child .shelf__title { margin-top: 14px; }
+.shelf .grid { padding-bottom: 24px; }
+.shelf:last-of-type .grid { padding-bottom: 44px; }
 .card { min-width: 0; }
 .card__img {
   /* 官图就是 3:4，画框也做成 3:4 —— contain 即满框，不会像正方形画框那样缩掉一半 */

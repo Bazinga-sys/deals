@@ -176,10 +176,36 @@ const rows = computed(() => {
     .sort((a, b) => b.rate - a.rate);
 });
 
+/**
+ * 顶部「限时特优」分区。
+ * 站点通过 meta.features.limitedSection / meta.limitedTag 打开；标签文案从
+ * meta.tagLabels 取（契约第三节：组件里不写死中文）。
+ */
+const LIMITED_TAG = META.limitedTag || '';
+const LIMITED_TITLE = LIMITED_TAG ? (META.tagLabels?.[LIMITED_TAG] || '') : '';
+const isLimited = (d) => Boolean(LIMITED_TAG) && (d.tags ?? []).includes(LIMITED_TAG);
+const hasLimitedEnabled = Boolean(META.features?.limitedSection && LIMITED_TAG && LIMITED_TITLE);
+/** 当前筛选结果里有没有限时特优；没有就退回原来的单列网格，不画空栏 */
+const hasLimited = computed(() => hasLimitedEnabled && rows.value.some(isLimited));
+
+/**
+ * 展示顺序：把限时特优整段提到最前（两段各自保持 rows 里按降幅排好的顺序）。
+ * 首屏只渲染前 INITIAL 张卡片，所以顺序得先分好段，否则首屏那批会混进下面的商品。
+ */
+const orderedRows = computed(() => {
+  if (!hasLimited.value) return rows.value;
+  return [...rows.value.filter(isLimited), ...rows.value.filter((d) => !isLimited(d))];
+});
+
 // 首屏只建前 INITIAL 张卡片，往下滑再一批批补（理由见 lib/use-incremental.js）
-const rowsCount = computed(() => rows.value.length);
+const rowsCount = computed(() => orderedRows.value.length);
 const resetKey = computed(() => `${size.value}|${cat.value}|q|${query.value}`);
 const { visible, sentinelRef } = useIncremental(rowsCount, resetKey, saved?.visible);
+
+/** 当前已渲染出来的那批（受无限滚动控制） */
+const shownRows = computed(() => orderedRows.value.slice(0, visible.value));
+const shownLimited = computed(() => (hasLimited.value ? shownRows.value.filter(isLimited) : []));
+const shownOther = computed(() => (hasLimited.value ? shownRows.value.filter((d) => !isLimited(d)) : []));
 
 /**
  * 回来时把位置接上：**必须在卡片渲染之后**（文档够高才滚得过去），所以放 onMounted。
@@ -396,9 +422,39 @@ function reset() {
     </div>
 
     <template v-else>
-      <div class="grid" role="list" :aria-label="META.pageTitle">
+      <!-- 榜单顶部单独一栏「限时特优」：只放 time_doptimal 的商品；下面是其余商品。
+           两个分区共用同一份无限滚动 —— 首屏只渲染一批，滑到底再补。 -->
+      <template v-if="hasLimited">
+        <section v-if="shownLimited.length" class="shelf">
+          <h2 class="shelf__title">{{ LIMITED_TITLE }}</h2>
+          <div class="grid" role="list" :aria-label="LIMITED_TITLE">
+            <ProductCard
+              v-for="(deal, i) in shownLimited"
+              :key="deal.id"
+              :deal="deal"
+              :index="i"
+              :on-pick="() => pick(deal)"
+              :on-hide="() => hideDeal(deal)"
+            />
+          </div>
+        </section>
+        <section v-if="shownOther.length" class="shelf">
+          <h2 class="shelf__title">{{ META.limitedRestTitle }}</h2>
+          <div class="grid" role="list" :aria-label="META.limitedRestTitle">
+            <ProductCard
+              v-for="(deal, i) in shownOther"
+              :key="deal.id"
+              :deal="deal"
+              :index="i"
+              :on-pick="() => pick(deal)"
+              :on-hide="() => hideDeal(deal)"
+            />
+          </div>
+        </section>
+      </template>
+      <div v-else class="grid" role="list" :aria-label="META.pageTitle">
         <ProductCard
-          v-for="(deal, i) in rows.slice(0, visible)"
+          v-for="(deal, i) in shownRows"
           :key="deal.id"
           :deal="deal"
           :index="i"

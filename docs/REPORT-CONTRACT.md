@@ -65,8 +65,14 @@
     "priceOffBadge": false,     // 价格行里的黄底「-xx%」角标
     "dealBarNumber": true,      // 卡片横条尾部的红色降幅数字（uniqlo）
     "cardChips": false,         // 卡片底部的 chips 行
-    "trackChip": false          // ★ 待拔草 chip
+    "trackChip": false,         // ★ 待拔草 chip
+    "limitedSection": true      // 榜单顶部单独一栏「限时特优」（uniqlo）
   },
+
+  // limitedSection 打开时：哪些商品进顶部那一栏、其余那一栏的标题。
+  // 顶部标题从 tagLabels[limitedTag] 取（time_doptimal → 限时特优）。
+  "limitedTag": "time_doptimal",
+  "limitedRestTitle": "更多特价",
 
   "tagLabels": { "time_doptimal": "限时特优", "concessional_rate": "超值精选" },
   "chipTags": ["endlife", "new_arrival"],   // 哪些标签画成 chip / 角标，顺序即显示顺序
@@ -86,7 +92,7 @@
 | `currency` | `{sym:'¥', zero:'¥ 0'}` |
 | `imageAspect` | `3/4` |
 | `storagePrefix` | `uniql` |
-| `features` | `rankBoard`、`dealBarNumber` |
+| `features` | `dealBarNumber`、`limitedSection` |
 
 ## 四、deals — 每件商品
 

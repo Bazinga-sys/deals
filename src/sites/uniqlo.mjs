@@ -597,9 +597,12 @@ export default {
       const codes = codesByProduct.get(p.productCode) || [];
       const tops = codes.filter((c) => topCodes.has(c));
       const primary = tops[0] || '';
-      // 主码存 sports，其余顶层码（男女同款的另一个性别）也塞进 tags
+      // 主码存 sports，其余顶层码（男女同款的另一个性别）也塞进 tags。
+      // ⚠️ 不要覆盖掉 toCanonical 带过来的促销标签（time_doptimal / concessional_rate）——
+      //    页面要靠它们区分「限时特优」，之前直接赋值把这两枚标签洗掉了。
       p.sports = primary;
-      p.tags = codes.filter((c) => subCodes.has(c) || (topCodes.has(c) && c !== primary));
+      const categoryTags = codes.filter((c) => subCodes.has(c) || (topCodes.has(c) && c !== primary));
+      p.tags = [...new Set([...(p.tags || []), ...categoryTags])];
       if (primary) matched++;
     }
     console.log('  认出顶层分类 ' + matched + '/' + products.length + ' 件');
@@ -680,7 +683,12 @@ export default {
       dealBarNumber: true, // 卡片横条尾部的红色降幅数字
       cardChips: false,
       trackChip: false,
+      limitedSection: true, // 榜单顶部单独一栏「限时特优」
     },
+
+    // 顶部「限时特优」分区认的标签码；标题从 tagLabels 里取（time_doptimal → 限时特优）
+    limitedTag: 'time_doptimal',
+    limitedRestTitle: '更多特价',
 
     tagLabels: TAGS,
     chipTags: [], // 促销类型靠页签筛，卡片上不再一件一件挂标签
