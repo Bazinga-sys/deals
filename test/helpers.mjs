@@ -30,7 +30,7 @@ export function product(over = {}) {
     image: 'https://example.invalid/i.jpg',
     images: ['https://example.invalid/i.jpg'],
     tags: over.tags ?? ['concessional_rate'],
-    extra: {},
+    extra: over.extra ?? {},
     originPrice, price,
     monthlySales: 0,
     inStock: over.inStock ?? true,

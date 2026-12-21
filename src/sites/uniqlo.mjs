@@ -50,6 +50,11 @@ async function post(body, { retries = 3 } = {}) {
 }
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
+/** 接口的时间戳有的版本给数字、有的给数组；统一成毫秒时间戳，没有就是 null */
+const timestamp = (v) => {
+  const n = Array.isArray(v) ? Number(v[0]) : Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
 const IMAGE_BASE = 'https://www.uniqlo.cn';
 
 /** 降价标签。限时特优是短期活动价，超值精选是清仓价（会一路降到底）。 */
@@ -190,7 +195,8 @@ function normalize(p) {
     totalSales: num(p.sales),
     inStock: p.stock === 'Y',
     storeStock: p.productStoreStockFlag === 'Y',
-    limitedEnd: p.timeLimitedEnd?.[0] ?? null,
+    limitedBegin: timestamp(p.timeLimitedBegin),
+    limitedEnd: timestamp(p.timeLimitedEnd),
     url: `https://www.uniqlo.cn/product-detail.html?productCode=${p.productCode}`,
   };
 }
@@ -288,6 +294,7 @@ function toCanonical(p) {
       maxPrice: p.maxPrice,
       totalSales: p.totalSales,
       storeStock: p.storeStock,
+      limitedBegin: p.limitedBegin,
       limitedEnd: p.limitedEnd,
     },
     originPrice: p.originPrice,
@@ -683,12 +690,14 @@ export default {
       dealBarNumber: true, // 卡片横条尾部的红色降幅数字
       cardChips: false,
       trackChip: false,
-      limitedSection: true, // 榜单顶部单独一栏「限时特优」
     },
 
-    // 顶部「限时特优」分区认的标签码；标题从 tagLabels 里取（time_doptimal → 限时特优）
-    limitedTag: 'time_doptimal',
-    limitedRestTitle: '更多特价',
+    filters: [
+      { key: 'all', label: '全部' },
+      { key: 'time_doptimal', label: '限时特优', tone: 'red' },
+      { key: 'concessional_rate', label: '永久降价' },
+    ],
+    limitedPeriodLabel: '活动时间',
 
     tagLabels: TAGS,
     chipTags: [], // 促销类型靠页签筛，卡片上不再一件一件挂标签

@@ -81,7 +81,24 @@ function measure() {
   document.documentElement.style.setProperty('--nav-h', Math.ceil(el.getBoundingClientRect().height) + 'px');
 }
 
+/**
+ * 新人提示：分类菜单藏在 GoodPrices logo 后面，第一次来的人不知道要点它。
+ * 只出现一次（localStorage 记住），点 logo 或点 × 都算看过了。
+ */
+const HINT_KEY = `${META.storagePrefix}.catsHintSeen`;
+const showCatHint = ref(false);
+function dismissCatHint() {
+  if (!showCatHint.value) return;
+  showCatHint.value = false;
+  try { localStorage.setItem(HINT_KEY, '1'); } catch { /* 存不下就算了 */ }
+}
+function clickHome() {
+  dismissCatHint();
+  emit('categories');
+}
+
 onMounted(() => {
+  try { showCatHint.value = !localStorage.getItem(HINT_KEY); } catch { showCatHint.value = true; }
   measure();
   ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
   ro?.observe(navRef.value);
@@ -108,7 +125,13 @@ const links = META.links?.length ? META.links : META.crossLink ? [META.crossLink
              ⚠️ Alt+「Good」「Prices」和 img 之间**不能有换行/空格**，
                 否则模板会渲染出一个空白，那就有缝了。
              ⚠️ 它是装饰，alt=""；站名本身（GoodPrices）才是可读的文字。 -->
-        <button class="masthead__text masthead__home" type="button" :class="{ 'is-open': props.catsOpen }" title="按分类看（点这里展开）" :aria-expanded="props.catsOpen ? 'true' : 'false'" @click="emit('categories')">Good<img class="masthead__pal" :src="shownPal" alt="" />Prices</button>
+        <div class="masthead__brand">
+          <button class="masthead__text masthead__home" type="button" :class="{ 'is-open': props.catsOpen }" title="按分类看（点这里展开）" :aria-expanded="props.catsOpen ? 'true' : 'false'" @click="clickHome">Good<img class="masthead__pal" :src="shownPal" alt="" />Prices</button>
+          <span v-if="showCatHint" class="masthead__hint" role="status">
+            <span class="masthead__hint-text">点一下这个 logo，分类就会出来</span>
+            <button class="masthead__hint-close" type="button" aria-label="关闭提示" @click="dismissCatHint">×</button>
+          </span>
+        </div>
         <span v-if="META.showRecorded" class="label">共记录 {{ num(props.recorded) }} 件</span>
 
         <!-- 行尾固定那一条，**跟着视图换**（用户 2026-10-06）：

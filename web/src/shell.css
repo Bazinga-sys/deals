@@ -221,7 +221,39 @@ html::-webkit-scrollbar { width: 0; height: 0; display: none; } /* Chrome / Safa
    `:first-of-type` 数的是「父元素里第一个 <a>」，品牌名换成 <a> 之后第一个 <a>
    就成了 GoodPrices 自己，于是整组被推到右边、左边空着（2026-10-01 用户报的）。
    现在让品牌名吃掉右侧空白，语义也更直白：它左边、其余右边。 */
-.masthead__home { margin-right: auto; }
+.masthead__brand { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-right: auto; }
+.masthead__home { margin-right: 0; }
+/* 新人提示：紧跟 logo 的一颗小标签，点 logo 或 × 后消失（只出现一次）。 */
+.masthead__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 8px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--ink, #000f17);
+  background: var(--white);
+  border: 1px solid var(--ink, #000f17);
+  white-space: nowrap;
+}
+.masthead__hint-text { white-space: nowrap; }
+.masthead__hint-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-4);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.masthead__hint-close:hover { color: var(--ink, #000f17); }
+.masthead__hint-close:focus-visible { outline: 2px solid var(--ink, #000f17); outline-offset: 0; }
 
   /* 手机上：入口**紧跟站点名**排，不推到行尾。
      推到行尾（margin-left: auto）在窄屏上很脆：中文标签 + 入口一旦超出可用宽度，

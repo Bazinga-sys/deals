@@ -1,9 +1,9 @@
 <script setup>
 /**
- * 工具条：搜索框 + 尺码筛选。
+ * 工具条：促销类型页签 + 搜索框 + 尺码筛选。
  *
- * 页签（全部/限时特优/超值精选/待拔草 那两组）2026-10-05 按用户要求整组删掉了；
- * 同一天又要「在搜索框旁边加个尺码筛选按钮」。
+ * 页签（全部 / 限时特优 / 永久降价）从 `META.filters` 读，组件里不写死中文。
+ * 匹配语义固定是「标签成员」，`tracked` 除外（契约第三节）。
  *
  * 尺码**只有 XS/S/M/L/XL 五个**（用户：「只要这五个，不要大码的，
  * 不需要区分衣服裤子等等」）。一件东西的尺码里没有这五个之一就不进这张表 ——
@@ -33,6 +33,9 @@ const props = defineProps({
   size: { type: String, default: '' },
   onSize: { type: Function, default: null },
   sizes: { type: Array, default: () => [] },
+  filter: { type: String, default: 'all' },
+  onFilter: { type: Function, default: null },
+  limitedPeriod: { type: String, default: '' },
   /** 往下滚时收上去。判断在 App.vue —— 报头和这里共用一份，才能一起收放 */
   hidden: { type: Boolean, default: false },
 });
@@ -82,6 +85,28 @@ function pickSize(v) {
   <div class="toolbar" :class="{ 'toolbar--up': props.hidden }">
     <div class="wrap">
       <div class="toolbar__row">
+        <!-- 促销类型页签：名字和顺序全来自 meta.filters（全部 / 限时特优 / 永久降价）。
+             只留名字，不挂件数（用户 2026-10-01 明确说「这些后面不要加数字」）。
+             tone === 'red' 的页签字标红（限时特优）；活动时间只在选中这个页签时出现。 -->
+        <div v-if="(META.filters?.length ?? 0) > 0" class="filters">
+          <div class="tabs" role="group" aria-label="筛选">
+            <button
+              v-for="f in META.filters"
+              :key="f.key"
+              class="tab"
+              :class="{ 'tab--red': f.tone === 'red' }"
+              type="button"
+              :aria-pressed="props.filter === f.key"
+              @click="props.onFilter?.(f.key)"
+            >
+              {{ f.label }}
+            </button>
+          </div>
+          <span v-if="props.limitedPeriod" class="filters__period">
+            {{ META.limitedPeriodLabel || '活动时间' }}：{{ props.limitedPeriod }}
+          </span>
+        </div>
+
         <!-- 搜索框前面加个放大镜（2026-10-06 用户指定 lucide 的 search）。
              外层用 <label> 而不是 <div>：点图标那一片也能聚焦到输入框，
              不用去点中缝。白底和边框也跟着挪到这一层 —— 见 styles.css 里那段说明。 -->

@@ -57,7 +57,15 @@
   "searchLabel": "名称或编号",           // 空结果提示里的措辞："没有「名称或编号」包含…"
   "storagePrefix": "uniql",             // localStorage 键前缀，见第六节
   "showRecorded": false,                // 报头是否显示「共记录 N 件」
-  // 报头行尾那组入口（数组为空就一个都不渲染）。
+  // 工具条页签。默认 all 显示全部降价商品（按降幅排序），其余 key 按标签成员过滤。
+  // 匹配语义固定为「标签成员」，tracked 除外（它是布尔位，不是标签）。
+  // tone: 'red' 让该页签字标红（限时特优）；活动时间由 deals 里的 limitedBegin/End 现算。
+  "filters": [
+    { "key": "all", "label": "全部" },
+    { "key": "time_doptimal", "label": "限时特优", "tone": "red" },
+    { "key": "concessional_rate", "label": "永久降价" }
+  ],
+  "limitedPeriodLabel": "活动时间",     // 工具条上活动时间那段的标题
   "features": {                         // 界面开关，全部是布尔；缺省即 false
     "rankBoard": true,          // 页顶「本期降得最狠的 N 件」榜单（uniqlo）
     "stickerTags": false,       // 商品图上的角标（尾货/新品）
@@ -65,14 +73,8 @@
     "priceOffBadge": false,     // 价格行里的黄底「-xx%」角标
     "dealBarNumber": true,      // 卡片横条尾部的红色降幅数字（uniqlo）
     "cardChips": false,         // 卡片底部的 chips 行
-    "trackChip": false,         // ★ 待拔草 chip
-    "limitedSection": true      // 榜单顶部单独一栏「限时特优」（uniqlo）
+    "trackChip": false          // ★ 待拔草 chip
   },
-
-  // limitedSection 打开时：哪些商品进顶部那一栏、其余那一栏的标题。
-  // 顶部标题从 tagLabels[limitedTag] 取（time_doptimal → 限时特优）。
-  "limitedTag": "time_doptimal",
-  "limitedRestTitle": "更多特价",
 
   "tagLabels": { "time_doptimal": "限时特优", "concessional_rate": "超值精选" },
   "chipTags": ["endlife", "new_arrival"],   // 哪些标签画成 chip / 角标，顺序即显示顺序
@@ -92,7 +94,8 @@
 | `currency` | `{sym:'¥', zero:'¥ 0'}` |
 | `imageAspect` | `3/4` |
 | `storagePrefix` | `uniql` |
-| `features` | `dealBarNumber`、`limitedSection` |
+| `filters` | 全部 / 限时特优 / 永久降价 |
+| `features` | `dealBarNumber` |
 
 ## 四、deals — 每件商品
 
@@ -133,6 +136,10 @@
   "saving": 190,
   "rate": 0.7631,           // 0~1 的精确降幅（不是四舍五入后的整数百分比）
   "tracked": false,         // 终端 track 进来的
+  // 限时特优活动窗口（毫秒时间戳；不是限时特优 / 老快照没有就是 null）。
+  // 页面取所有在榜限时特优商品的并集，只在「限时特优」页签选中时显示「活动时间：… – …」。
+  "limitedBegin": null,
+  "limitedEnd": null,
   "gone": false,            // 已不在特价（见下）；只有 tracked 的可能是 true
   "lastSeenAt": null        // 只对 gone 的有值：最后一次见到的时间，如 "2026-09-25T…Z"
 }
@@ -178,6 +185,7 @@
 `${meta.storagePrefix}.picks`    在报告里点过爱心
 `${meta.storagePrefix}.dropped`  在报告里点过取消收藏（压住终端 track 进来的）
 `${meta.storagePrefix}.hidden`   点过闭眼：**永久**不再出现，没有放回
+`${meta.storagePrefix}.catsHintSeen`  看过「点 logo 展开分类」的新人提示
 ```
 
 因为 `deals[].id` 沿用了旧仓库的 `productCode`，前缀也沿用

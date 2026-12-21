@@ -50,6 +50,21 @@ export function priceParts(n) {
 export const num = (n) => (Number(n) || 0).toLocaleString('zh-CN');
 
 /**
+ * 限时特优活动时间：中国时区，`12/18 08:00 – 12/24 23:59`。
+ * 两边都缺就不显示（老快照里可能没有这两个时间戳）。
+ */
+const periodFmt = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+export const periodText = (begin, end) =>
+  begin && end ? `${periodFmt.format(new Date(begin))} – ${periodFmt.format(new Date(end))}` : '';
+
+/**
  * 「已不在特价 · 最后见到 9/25」——手动 track 的商品从抓取池里消失了才用得上。
  *
  * 为什么特意带上日期：这时候卡片上那个价格是**最后一次见到的旧价**，不是现在

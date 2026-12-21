@@ -26,7 +26,11 @@ test('payload 契约：字段齐全、没有空图、没有被屏蔽的商品、
 
   const products = [
     product({ name: '抽褶裙', code: '488089', sizeRange: 'S ~ XL', sizeCodes: ['SMA003', 'SMA006'] }),
-    product({ name: '廓形针织T恤', code: '482979', sizeRange: 'S ~ XL', sizeCodes: ['SMA002'] }),
+    product({
+      name: '廓形针织T恤', code: '482979', sizeRange: 'S ~ XL', sizeCodes: ['SMA002'],
+      tags: ['time_doptimal'],
+      extra: { limitedBegin: 1797552000000, limitedEnd: 1798127999000 },
+    }),
   ];
   sync(db, 'uniqlo', products);
   const images = new Map(products.map((p) => [p.productCode, `img/${p.productCode}@561.jpg`]));
@@ -62,6 +66,11 @@ test('payload 契约：字段齐全、没有空图、没有被屏蔽的商品、
   // 于是这件没有可说的尺码。这就是线上「筛 XS 点进去没有 XS」那条坏数据的形状，
   // 而 fixture 里一直是它 —— 2026-10-05 之前的选择是「留着码、只把 full 降级」，现在改成丢掉。
   assert.equal(tee.sizes, null, '范围外的码丢掉后没得说，就是 null');
+  // 限时特优的活动窗口要进 payload（工具条持续显示活动时间用）
+  assert.equal(tee.limitedBegin, 1797552000000);
+  assert.equal(tee.limitedEnd, 1798127999000);
+  assert.equal(skirt.limitedBegin, null);
+  assert.equal(skirt.limitedEnd, null);
 
   // meta 里不该再有页脚那三样（2026-09-30 撤掉）
   assert.equal(payload.meta.foot, undefined);

@@ -593,19 +593,43 @@ body {
   padding: 0 0 44px;
 }
 
-/* ---------------- 榜单顶部独立分区：限时特优 / 更多特价 ----------------
-   两个分区各有一个标题和一张同样的卡片网格。第一栏贴着工具条下沿（标题给一点
-   呼吸），分区之间用 24px 内衬隔开；最后一栏保留页面底部原本的 44px 留白。 */
-.shelf__title {
-  margin: 18px 0 12px;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--ink);
+/* ---------------- 工具条页签（全部 / 限时特优 / 永久降价） ----------------
+   挨在一起的一条，用 -1px 压住左邻边框，选中时四条边都完整。
+   选中态跟尺码按钮一致用墨色，不用蓝色（用户不要蓝色）。 */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex: none; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0; }
+.filters__period {
+  font-size: 12px;
+  color: #e20c18; /* 和「限时特优」页签一样标红（用户 2026-12-21） */
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.shelf:first-child .shelf__title { margin-top: 14px; }
-.shelf .grid { padding-bottom: 24px; }
-.shelf:last-of-type .grid { padding-bottom: 44px; }
+.tab {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  padding: 7px 14px;
+  color: var(--ink-2);
+  background: var(--white);
+  border: 1px solid var(--rule);
+  margin-left: -1px;
+  cursor: pointer;
+  transition: color .12s, background .12s, border-color .12s;
+}
+.tab:first-child { margin-left: 0; }
+.tab:hover { color: var(--ink, #000f17); }
+.tab:focus-visible { outline: 2px solid var(--ink, #000f17); outline-offset: -2px; }
+.tab[aria-pressed="true"] {
+  position: relative;
+  z-index: 1;
+  border-color: var(--ink, #000f17);
+  color: var(--ink, #000f17);
+}
+/* 「限时特优」四个字标红（用户 2026-12-21）；选中时仍保持红色 */
+.tab--red,
+.tab--red:hover,
+.tab.tab--red[aria-pressed="true"] { color: #e20c18; }
+.tab.tab--red[aria-pressed="true"] { border-color: #e20c18; }
 .card { min-width: 0; }
 .card__img {
   /* 官图就是 3:4，画框也做成 3:4 —— contain 即满框，不会像正方形画框那样缩掉一半 */
@@ -681,11 +705,13 @@ body {
 }
 
 @media (max-width: 760px) {
-    /* 手机上工具条只剩搜索框（页签 2026-10-05 整组删掉了），而且**这一行钉住**
-       （.toolbar 的 sticky 来自共用骨架）。
-       以前这条是给页签留的：搜索/计数全撤、只剩一行页签，滚到中段想换页签不用滚回顶部。
-       页签没了之后搜索成了唯一工具，再藏着这条就整个空了，所以放出来并铺满整行 ——
-       一行 57px（手机的 7%）钉着，比滚回顶部去搜划算。 */
+    /* 手机上的工具条：第一行三个页签铺满（等宽分段），第二行搜索框 + 尺码按钮。
+       整条钉住（.toolbar 的 sticky 来自共用骨架）：滚到中段想换页签/搜一下不用滚回顶部。 */
+    .toolbar__row { gap: 6px 10px; }
+    .filters { flex: 1 1 100%; }
+    .tabs { flex: 1 1 100%; }
+    .tab { flex: 1; padding: 6px 8px; text-align: center; }
+    .filters__period { flex: 1 1 100%; }
     .search { display: block; flex: 1 1 auto; width: auto; min-width: 0; }
 
     /* 尺码面板在手机上**铺满工具条这一行**（2026-10-06 用户：「弹出来的尺码选择框框

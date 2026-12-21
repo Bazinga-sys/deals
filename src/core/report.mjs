@@ -67,6 +67,10 @@ function toDeal(row, images, remote, site, vocab) {
     saving: Math.max(0, launchPrice - price),
     rate: rateOf(launchPrice, price),
     tracked: row.tracked === 1,
+    // 限时特优的活动窗口（毫秒时间戳，没有就是 null）。只对限时特优商品有值；
+    // 放在 payload 里让工具条持续显示「活动时间」，不必等用户点进某一个页签。
+    limitedBegin: row.extra?.limitedBegin ?? null,
+    limitedEnd: row.extra?.limitedEnd ?? null,
     // 连续两轮成功抓取都没见到它 = 已不在特价（下架 / 退出活动池）。
     // 榜单本身已经不收它们了（db 里 missed >= 2 被排除），所以进 payload 的
     // 只可能是**手动 track 盯着的**那些 —— 那正是要留着并标出来的。

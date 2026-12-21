@@ -21,7 +21,7 @@ import Toolbar from './components/Toolbar.vue';
 import ProductCard from './components/ProductCard.vue';
 import MinePanel from './components/MinePanel.vue';
 import CategoryMenu from './components/CategoryMenu.vue';
-import { num } from './lib/format.js';
+import { num, periodText } from './lib/format.js';
 import { useWatch, FAVORITES_KEY } from './lib/use-watch.js';
 import { useIncremental } from './lib/use-incremental.js';
 import { loadProgress, saveProgress, clearProgress } from './lib/browse-memory.js';
@@ -66,6 +66,15 @@ const query = ref(new URLSearchParams(location.search).get('q') || saved?.query 
 const size = ref(saved?.size ?? '');
 /** 分类筛选：空串 = 全部。值是分类码（顶层 1111WOMEN 这种，或二层的子类码） */
 const cat = ref('');
+/** 促销类型筛选：默认 all（全部降价商品，按降幅排序），其余值对应 meta.filters 里的 key */
+const filter = ref('all');
+const FILTERS = META.filters ?? [];
+/** 页签匹配语义固定为「标签成员」；tracked 是布尔位，不是标签（契约第三节） */
+function matchesFilter(d, key) {
+  if (key === 'all') return true;
+  if (key === 'tracked') return Boolean(d.tracked);
+  return (d.tags ?? []).includes(key);
+}
 /** 站名下面的分类菜单开没开 */
 const catsOpen = ref(false);
 /**
@@ -168,6 +177,7 @@ const rows = computed(() => {
     .filter((d) => !q || hay(d).includes(q))
     .filter((d) => !size.value || ourSizes(d.sizes?.labels ?? []).includes(size.value))
     .filter((d) => matchesCat(d, cat.value))
+    .filter((d) => matchesFilter(d, filter.value))
     /**
      * 只按降幅从大到小排。比的是 payload 里的精确 `rate`，不是四舍五入后的整数 ——
      * 三件都显示 `-74%` 时顺序仍由真实值决定。Array.prototype.sort 是稳定的，
@@ -175,37 +185,29 @@ const rows = computed(() => {
      */
     .sort((a, b) => b.rate - a.rate);
 });
-
-/**
- * 顶部「限时特优」分区。
- * 站点通过 meta.features.limitedSection / meta.limitedTag 打开；标签文案从
- * meta.tagLabels 取（契约第三节：组件里不写死中文）。
- */
-const LIMITED_TAG = META.limitedTag || '';
-const LIMITED_TITLE = LIMITED_TAG ? (META.tagLabels?.[LIMITED_TAG] || '') : '';
-const isLimited = (d) => Boolean(LIMITED_TAG) && (d.tags ?? []).includes(LIMITED_TAG);
-const hasLimitedEnabled = Boolean(META.features?.limitedSection && LIMITED_TAG && LIMITED_TITLE);
-/** 当前筛选结果里有没有限时特优；没有就退回原来的单列网格，不画空栏 */
-const hasLimited = computed(() => hasLimitedEnabled && rows.value.some(isLimited));
-
-/**
- * 展示顺序：把限时特优整段提到最前（两段各自保持 rows 里按降幅排好的顺序）。
- * 首屏只渲染前 INITIAL 张卡片，所以顺序得先分好段，否则首屏那批会混进下面的商品。
- */
-const orderedRows = computed(() => {
-  if (!hasLimited.value) return rows.value;
-  return [...rows.value.filter(isLimited), ...rows.value.filter((d) => !isLimited(d))];
+/** 当前选中的页签（空结果提示、限时特优活动时间都跟着它走） */
+const activeFilter = computed(() => FILTERS.find((f) => f.key === filter.value));
+/** 空结果时告诉用户是哪个筛选项（「限时特优 / 永久降价」）下没有商品 */
+const activeFilterLabel = computed(() => activeFilter.value?.label ?? '');
+/** 当前快照里限时特优的活动窗口（取所有带时间商品的并集，只在「限时特优」页签下显示） */
+const limitedPeriod = computed(() => {
+  let begin = Infinity;
+  let end = 0;
+  for (const d of deals.value) {
+    const b = Number(d.limitedBegin);
+    const e = Number(d.limitedEnd);
+    if (b > 0 && e > 0 && !d.gone) {
+      begin = Math.min(begin, b);
+      end = Math.max(end, e);
+    }
+  }
+  return begin < end ? periodText(begin, end) : '';
 });
 
 // 首屏只建前 INITIAL 张卡片，往下滑再一批批补（理由见 lib/use-incremental.js）
-const rowsCount = computed(() => orderedRows.value.length);
-const resetKey = computed(() => `${size.value}|${cat.value}|q|${query.value}`);
+const rowsCount = computed(() => rows.value.length);
+const resetKey = computed(() => `${filter.value}|${size.value}|${cat.value}|q|${query.value}`);
 const { visible, sentinelRef } = useIncremental(rowsCount, resetKey, saved?.visible);
-
-/** 当前已渲染出来的那批（受无限滚动控制） */
-const shownRows = computed(() => orderedRows.value.slice(0, visible.value));
-const shownLimited = computed(() => (hasLimited.value ? shownRows.value.filter(isLimited) : []));
-const shownOther = computed(() => (hasLimited.value ? shownRows.value.filter((d) => !isLimited(d)) : []));
 
 /**
  * 回来时把位置接上：**必须在卡片渲染之后**（文档够高才滚得过去），所以放 onMounted。
@@ -362,6 +364,7 @@ function openMine() {
 function reset() {
   query.value = '';
   size.value = '';
+  filter.value = 'all';
   clearProgress(DATA.site);
 }
 </script>
@@ -397,6 +400,9 @@ function reset() {
     :size="size"
     :on-size="(v) => (size = v)"
     :sizes="sizeOptions"
+    :filter="filter"
+    :on-filter="(v) => (filter = v)"
+    :limited-period="activeFilter?.tone === 'red' ? limitedPeriod : ''"
     :hidden="navHidden && !catsOpen"
   />
 
@@ -416,45 +422,19 @@ function reset() {
       <div class="empty__hint">
         {{ query
           ? `没有「${META.searchLabel}」包含「${query}」的降价商品。`
-          : '榜上暂时没有商品（可能都被你点过「不再出现」了）。' }}
+          : filter !== 'all'
+            ? `「${activeFilterLabel}」下暂时没有商品。`
+            : '榜上暂时没有商品（可能都被你点过「不再出现」了）。' }}
       </div>
-      <button class="empty__reset" @click="reset">清除搜索</button>
+      <button class="empty__reset" @click="reset">清除筛选</button>
     </div>
 
     <template v-else>
-      <!-- 榜单顶部单独一栏「限时特优」：只放 time_doptimal 的商品；下面是其余商品。
-           两个分区共用同一份无限滚动 —— 首屏只渲染一批，滑到底再补。 -->
-      <template v-if="hasLimited">
-        <section v-if="shownLimited.length" class="shelf">
-          <h2 class="shelf__title">{{ LIMITED_TITLE }}</h2>
-          <div class="grid" role="list" :aria-label="LIMITED_TITLE">
-            <ProductCard
-              v-for="(deal, i) in shownLimited"
-              :key="deal.id"
-              :deal="deal"
-              :index="i"
-              :on-pick="() => pick(deal)"
-              :on-hide="() => hideDeal(deal)"
-            />
-          </div>
-        </section>
-        <section v-if="shownOther.length" class="shelf">
-          <h2 class="shelf__title">{{ META.limitedRestTitle }}</h2>
-          <div class="grid" role="list" :aria-label="META.limitedRestTitle">
-            <ProductCard
-              v-for="(deal, i) in shownOther"
-              :key="deal.id"
-              :deal="deal"
-              :index="i"
-              :on-pick="() => pick(deal)"
-              :on-hide="() => hideDeal(deal)"
-            />
-          </div>
-        </section>
-      </template>
-      <div v-else class="grid" role="list" :aria-label="META.pageTitle">
+      <!-- 默认显示全部降价商品（按降幅从大到小）；「限时特优 / 永久降价」是工具条上的筛选项，
+           选中后只在同一个网格里过滤，不改变默认排序。 -->
+      <div class="grid" role="list" :aria-label="META.pageTitle">
         <ProductCard
-          v-for="(deal, i) in shownRows"
+          v-for="(deal, i) in rows.slice(0, visible)"
           :key="deal.id"
           :deal="deal"
           :index="i"
