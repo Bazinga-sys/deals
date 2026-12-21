@@ -27,6 +27,10 @@ on:
     # 0,2-23 即「除 1 点之外的每小时」：避免和上面那条主跑在 1 点撞车、同一分钟双跑。
     - cron: '0 0,2-23 * * *'
   workflow_dispatch: # 也能在网页上点一下立刻跑
+  push:
+    # 任何人往 main 推代码，就立刻跑一遍（测试 → 抓价 → 生成报告 → 部署）。
+    # 机器人提交价格库用的是 GITHUB_TOKEN，它触发的 push 不会再开新的 workflow，不会死循环。
+    branches: [main]
 
 concurrency:
   group: daily
